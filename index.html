@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自主學習歷程紀錄</title>
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Noto Sans TC',sans-serif;background:#07111d;color:#eef7ff;line-height:1.7}main{max-width:980px;margin:auto;padding:32px 18px}.card{background:#102033;border:1px solid rgba(151,206,255,.25);border-radius:16px;padding:18px;margin:14px 0}h1{font-size:clamp(30px,5vw,52px);line-height:1.1;margin:0 0 10px}.muted,p{color:#a9becd}button,a.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;background:#54d6ff;color:#04101d;padding:10px 16px;font-weight:700;text-decoration:none;cursor:pointer}.warn{border-left:4px solid #ffd166;background:rgba(255,209,102,.08)}iframe{width:100%;height:80vh;border:1px solid rgba(151,206,255,.25);border-radius:16px;background:white}.status{white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#ffd166}@media(max-width:720px){main{padding:22px 12px}}
+</style>
+</head>
+<body>
+<main>
+<p class="muted">Self-Directed Learning Evidence</p>
+<h1>AI 輔助建置股票資訊網站歷程紀錄</h1>
+<div class="card">
+<p>此公開頁會讀取同一個 GitHub repo 內的 <strong>公開網站部署包.zip</strong>，在瀏覽器端解壓後顯示正式圖文歷程紀錄。內容包含第 10 至第 17 週分類、版本優化摘要與截圖證據。</p>
+<button id="loadBtn">載入圖文歷程紀錄</button>
+<a class="btn" href="./公開網站部署包.zip">下載完整證明包</a>
+<p id="status" class="status"></p>
+</div>
+<div id="viewer"></div>
+<div class="card warn">
+<strong>展示說明</strong>
+<p>這是公開網域頁面，可用此網址製作 QR code。若載入失敗，請直接下載完整證明包或等待 GitHub Pages 更新快取。</p>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script>
+const statusEl=document.getElementById('status');
+const viewer=document.getElementById('viewer');
+async function loadEvidence(){
+  statusEl.textContent='正在下載並解壓縮公開網站部署包...';
+  try{
+    const response=await fetch('./公開網站部署包.zip',{cache:'no-store'});
+    if(!response.ok) throw new Error('下載失敗 HTTP '+response.status);
+    const zip=await JSZip.loadAsync(await response.arrayBuffer());
+    const root='self-learning-evidence-public-site/';
+    let html=await zip.file(root+'index.html').async('string');
+    const imageMatches=[...html.matchAll(/src="\.\/evidence\/([^"]+)"/g)].map(match=>match[1]);
+    for(const name of imageMatches){
+      const file=zip.file(root+'evidence/'+name);
+      if(!file) continue;
+      const blob=await file.async('blob');
+      const url=URL.createObjectURL(blob);
+      html=html.replaceAll('./evidence/'+name,url);
+    }
+    const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    viewer.innerHTML='<iframe title="自主學習歷程紀錄" src="'+url+'"></iframe>';
+    statusEl.textContent='已載入完成。';
+  }catch(error){
+    statusEl.textContent='載入失敗：'+error.message+'\n可改按「下載完整證明包」。';
+  }
+}
+document.getElementById('loadBtn').addEventListener('click',loadEvidence);
+loadEvidence();
+</script>
+</body>
+</html>
